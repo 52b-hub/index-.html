@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Fuegos Artificiales para Ti</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #000;
+            overflow: hidden;
+            font-family: 'Arial', sans-serif;
+            color: white;
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        #message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            font-size: 2.5rem;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.7);
+            z-index: 10;
+            opacity: 0;
+            transition: opacity 1s;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        .star {
+            position: absolute;
+            background-color: white;
+            border-radius: 50%;
+            animation: twinkle 4s infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.2; }
+            50% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div id="stars"></div>
+    <canvas id="fireworks"></canvas>
+    <div id="message"></div>
+
+    <script>
+        // Mensaje EXACTO que me pasaste (he sustituido el anterior)
+        const message = "te quiero mucho mi bonita, mi Josi jamás me cambies eres mi cielo mi vida mi tesoro mi estrella mi razón mi alegría mi ternura mi sol mi luna mi corazón mi princesa mi reina mi encanto mi todo mi dulzura mi caricia mi amor eterno mi milagro mi paz mi refugio mi felicidad mi destino mi motivación en la oscuridad mi melodía mi sonrisa mi abrazo mi ternura infinita mi inspiración mi fortuna mi regalo del cielo mi razón de ser mi May mi Josi,";
+        const words = message.split(" ");
+        let currentWordIndex = 0;
+
+        // Crear estrellas de fondo
+        function createStars() {
+            const starsContainer = document.getElementById('stars');
+            const starCount = 200;
+
+            for (let i = 0; i < starCount; i++) {
+                const star = document.createElement('div');
+                star.classList.add('star');
+
+                // Posición aleatoria
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+
+                // Tamaño aleatorio
+                const size = Math.random() * 3;
+                star.style.width = size + 'px';
+                star.style.height = size + 'px';
+
+                // Retraso aleatorio en la animación
+                star.style.animationDelay = Math.random() * 4 + 's';
+
+                starsContainer.appendChild(star);
+            }
+        }
+
+        // Inicializar fuegos artificiales
+        function initFireworks() {
+            const canvas = document.getElementById('fireworks');
+            const ctx = canvas.getContext('2d');
+            const messageElement = document.getElementById('message');
+
+            // Ajustar tamaño del canvas
+            function resizeCanvas() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+
+            let particles = [];
+            let explosions = [];
+
+            // Crear una explosión
+            function createExplosion(x, y, color) {
+                const particleCount = 150;
+                const explosion = [];
+
+                for (let i = 0; i < particleCount; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = Math.random() * 5 + 1;
+                    const size = Math.random() * 3 + 1;
+                    const decay = Math.random() * 0.01 + 0.005;
+
+                    explosion.push({
+                        x: x,
+                        y: y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        size: size,
+                        color: color,
+                        decay: decay,
+                        alpha: 1
+                    });
+                }
+
+                explosions.push(explosion);
+
+                // Mostrar palabra del mensaje (token separado por espacios)
+                if (currentWordIndex < words.length) {
+                    messageElement.textContent = words[currentWordIndex];
+                    messageElement.style.opacity = 1;
+
+                    setTimeout(() => {
+                        messageElement.style.opacity = 0;
+                    }, 1500);
+
+                    currentWordIndex++;
+                    if (currentWordIndex >= words.length) {
+                        currentWordIndex = 0;
+                    }
+                }
+            }
+
+            // Crear partícula de fuego artificial
+            function createFirework() {
+                const x = Math.random() * canvas.width;
+                const colors = [
+                    '#ff0000', '#00ff00', '#0000ff', '#ffff00',
+                    '#ff00ff', '#00ffff', '#ff7700', '#ff0088'
+                ];
+                const color = colors[Math.floor(Math.random() * colors.length)];
+
+                particles.push({
+                    x: x,
+                    y: canvas.height,
+                    targetY: Math.random() * canvas.height * 0.6,
+                    speed: Math.random() * 3 + 2,
+                    size: Math.random() * 3 + 2,
+                    color: color,
+                    reachedTarget: false
+                });
+            }
+
+            // Animación
+            function animate() {
+                requestAnimationFrame(animate);
+
+                // Limpiar canvas con leve transparencia para dejar estela
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                // Partículas "cohetes"
+                for (let i = 0; i < particles.length; i++) {
+                    const p = particles[i];
+
+                    if (!p.reachedTarget) {
+                        p.y -= p.speed;
+
+                        if (p.y <= p.targetY) {
+                            p.reachedTarget = true;
+                            createExplosion(p.x, p.y, p.color);
+                            particles.splice(i, 1);
+                            i--;
+                            continue;
+                        }
+                    }
+
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fillStyle = p.color;
+                    ctx.fill();
+                }
+
+                // Explosiones
+                for (let i = 0; i < explosions.length; i++) {
+                    const explosion = explosions[i];
+
+                    for (let j = 0; j < explosion.length; j++) {
+                        const p = explosion[j];
+
+                        p.x += p.vx;
+                        p.y += p.vy;
+                        p.vy += 0.1; // gravedad
+                        p.alpha -= p.decay;
+
+                        if (p.alpha <= 0) {
+                            explosion.splice(j, 1);
+                            j--;
+                            continue;
+                        }
+
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                        ctx.fillStyle = `rgba(${parseInt(p.color.slice(1, 3), 16)},
+                                            ${parseInt(p.color.slice(3, 5), 16)},
+                                            ${parseInt(p.color.slice(5, 7), 16)},
+                                            ${p.alpha})`;
+                        ctx.fill();
+                    }
+
+                    if (explosion.length === 0) {
+                        explosions.splice(i, 1);
+                        i--;
+                    }
+                }
+            }
+
+            // Iniciar animación
+            animate();
+
+            // Crear exactamente 2 fuegos artificiales cada 2 segundos
+            setInterval(() => {
+                createFirework();
+                createFirework();
+            }, 2000);
+        }
+
+        // Iniciar todo cuando la página cargue
+        window.onload = function() {
+            createStars();
+            initFireworks();
+        };
+    </script>
+</body>
+</html>
